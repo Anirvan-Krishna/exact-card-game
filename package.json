@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --configLoader native",
+    "bots": "node dev/bots.mjs",
     "build": "vite build --configLoader native",
     "typecheck": "tsc",
     "test": "vitest run --configLoader native"
