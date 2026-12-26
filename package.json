@@ -8,7 +8,8 @@
     "bots": "node dev/bots.mjs",
     "build": "vite build --configLoader native",
     "typecheck": "tsc",
-    "test": "vitest run --configLoader native"
+    "test": "vitest run --configLoader native",
+    "test:e2e": "node tests/e2e/play.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
