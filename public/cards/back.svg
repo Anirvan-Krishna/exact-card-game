@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 488">
+  <defs>
+    <pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M14 0 28 14 14 28 0 14Z" fill="none" stroke="#e9d9b8" stroke-width="1.6"/>
+      <path d="M14 7 21 14 14 21 7 14Z" fill="#e9d9b8" opacity=".55"/>
+      <circle cx="0" cy="0" r="2.4" fill="#e9d9b8"/><circle cx="28" cy="0" r="2.4" fill="#e9d9b8"/>
+      <circle cx="0" cy="28" r="2.4" fill="#e9d9b8"/><circle cx="28" cy="28" r="2.4" fill="#e9d9b8"/>
+    </pattern>
+  </defs>
+  <rect width="336" height="488" rx="18" fill="#fbf8f1"/>
+  <rect x="16" y="16" width="304" height="456" rx="9" fill="#7c1723"/>
+  <rect x="28" y="28" width="280" height="432" rx="4" fill="url(#p)" stroke="#e9d9b8" stroke-width="2.5"/>
+  <circle cx="168" cy="244" r="58" fill="#7c1723" stroke="#e9d9b8" stroke-width="3"/>
+  <circle cx="168" cy="244" r="49" fill="none" stroke="#e9d9b8" stroke-width="1.5"/>
+  <path d="M168 208c10 18 32 27 32 45 0 11-8 17-16 17-6 0-10-2-12-6 0 10 3 16 8 21h-24c5-5 8-11 8-21-2 4-6 6-12 6-8 0-16-6-16-17 0-18 22-27 32-45Z" fill="#e9d9b8"/>
+</svg>
