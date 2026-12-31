@@ -6,6 +6,7 @@ import { useRoom } from './game/useRoom';
 import { Home } from './pages/Home';
 import { Lobby } from './pages/Lobby';
 import { TablePage } from './pages/TablePage';
+import { VideoProvider } from './video/VideoContext';
 
 export function App() {
   if (!isConfigured)
@@ -20,7 +21,7 @@ function Main() {
   const { state } = room;
   const onLeave = () => setLeaving(true);
   return (
-    <>
+    <VideoProvider state={state} setNotice={room.setNotice}>
       {room.loading ? <main className="home"><p className="lede" role="status">Finding your seat…</p></main>
         : !state ? <Home room={room} />
         : !state.game ? <Lobby state={state} room={room} onLeave={onLeave} />
@@ -31,6 +32,6 @@ function Main() {
         {state && room.offline && <p>Connection lost. Trying to reconnect…</p>}
         {room.notice && <p>{room.notice}<button type="button" onClick={() => room.setNotice(null)}>Dismiss</button></p>}
       </div>
-    </>
+    </VideoProvider>
   );
 }

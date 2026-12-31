@@ -3,6 +3,8 @@ import { api } from '../api';
 import { isMissing } from '../game/rules';
 import type { RoomState } from '../game/types';
 import type { Room } from '../game/useRoom';
+import { SeatVideo } from '../video/SeatVideo';
+import { VideoControls } from '../video/VideoControls';
 
 export function Lobby({ state, room, onLeave }: { state: RoomState; room: Room; onLeave: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -24,10 +26,11 @@ export function Lobby({ state, room, onLeave }: { state: RoomState; room: Room; 
           const p = state.players.find((x) => x.seat === seat);
           return (
             <li key={seat} data-empty={!p || undefined}>
-              {p ? <><b>{p.nickname}</b>{seat === state.mySeat && ' (you)'}{isMissing(p) && ', reconnecting'}</> : 'Empty seat'}
+              {p ? <><SeatVideo player={p} /><span><b>{p.nickname}</b>{seat === state.mySeat && ' (you)'}{isMissing(p) && ', reconnecting'}</span></> : 'Empty seat'}
             </li>);
         })}
       </ol>
+      <VideoControls />
       <div className="actions">
         <button type="button" onClick={onLeave}>Leave room</button>
         <button type="button" className="primary" disabled={!ready || busy}
