@@ -1,6 +1,5 @@
 import type { Game, Player } from '../game/types';
 import { isMissing } from '../game/rules';
-import { SeatVideo } from '../video/SeatVideo';
 import { VideoControls } from '../video/VideoControls';
 
 export function SeatBadge({ player, side, game, roundsWon, isTurn, showTurn }:
@@ -9,8 +8,6 @@ export function SeatBadge({ player, side, game, roundsWon, isTurn, showTurn }:
   const badge = (
     <div className="seat" data-side={side} data-turn={(isTurn && showTurn) || undefined}
       data-missing={isMissing(player) || undefined}>
-      <SeatVideo player={player} />
-      <span className="seat-text">
       <span className="seat-name">{side === 0 ? 'You' : player.nickname}</span>
       <span className="seat-bid">
         {bid === null
@@ -19,8 +16,7 @@ export function SeatBadge({ player, side, game, roundsWon, isTurn, showTurn }:
             ? <>bid <b>{bid}</b></>
             : <><b data-exact={roundsWon === bid || undefined}>{roundsWon}</b> of {bid}</>}
       </span>
-      </span>
     </div>
   );
-  return side === 0 ? <div className="seat-self">{badge}<VideoControls /></div> : badge;
+  return side === 0 ? <div className="seat-self">{badge}<VideoControls movable /></div> : badge;
 }

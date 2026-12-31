@@ -7,8 +7,11 @@ import {
   createLocalVideoTrack, type LocalTrack, type Participant,
 } from 'livekit-client';
 
-/** Small on purpose: faces are shown at 84 px, and the free plan has a data cap. */
-const CAMERA = { resolution: { width: 320, height: 240, frameRate: 20 }, facingMode: 'user' as const };
+/**
+ * Sharp enough for an enlarged picture, yet within LiveKit's free 50 GB: at most about
+ * 0.9 Mbps arrives per player, or 34 GB if all 5,000 free minutes are used.
+ */
+const CAMERA = { resolution: { width: 480, height: 360, frameRate: 20 }, facingMode: 'user' as const };
 
 export interface Person { camera: Track | null; muted: boolean; speaking: boolean }
 export interface CallView { people: Record<number, Person>; soundBlocked: boolean }
@@ -34,7 +37,7 @@ export async function startCall(url: string, pass: string, devices: Devices,
     adaptiveStream: true, dynacast: true, videoCaptureDefaults: CAMERA,
     reconnectPolicy: new DefaultReconnectPolicy([0, 500, 1500, 3000, 5000, 7000]), // then tell the player
     publishDefaults: {
-      simulcast: false, videoEncoding: { maxBitrate: 150_000, maxFramerate: 20 },
+      simulcast: false, videoEncoding: { maxBitrate: 250_000, maxFramerate: 20 },
       audioPreset: AudioPresets.speech, dtx: true, red: false,
     },
   });

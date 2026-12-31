@@ -19,6 +19,7 @@ import { SUITS } from '../game/cards';
 import { isMissing, legalCards } from '../game/rules';
 import type { RoomState } from '../game/types';
 import type { Room } from '../game/useRoom';
+import { VideoLayer } from '../video/VideoLayer';
 
 function useTableSize() {
   const ref = useRef<HTMLDivElement>(null);
@@ -85,6 +86,7 @@ export function TablePage({ state, room, onLeave }: { state: RoomState; room: Ro
               legal={legal} onPlay={(c) => act(() => api.playCard(c))} />
             <Middle table={table} cards={middle.cards} mySeat={mySeat} winner={middle.winner} sweeping={middle.sweeping} />
           </div>
+          <VideoLayer table={table} players={players} mySeat={mySeat} />
           {players.map((p) => (
             <SeatBadge key={p.seat} player={p} side={sideOf(p.seat, mySeat)} game={game}
               roundsWon={middle.roundsWon[p.seat]} isTurn={game.turnSeat === p.seat} showTurn={settled} />))}

@@ -150,7 +150,9 @@ a job that runs every minute deletes the room after 2 minutes of silence.
 
 ## Live video (optional)
 
-Players can press **Join video** to appear in a round cut-out at their seat. It uses
+Players can press **Join video** to appear in a floating circle at the table. Drag a circle to move it
+and drag its corner handle to resize it (keyboard: arrows, `+` and `-`). Each player arranges their own
+screen; the arrangement is remembered in that browser, and **Reset layout** undoes it. It uses
 [LiveKit](https://livekit.com). Without `VITE_LIVEKIT_URL` the button does not exist and the game is
 unchanged; if LiveKit fails, the card game carries on.
 

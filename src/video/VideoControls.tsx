@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useVideo } from './VideoContext';
 
 /** Join, or mute / camera / end. On phones the three fold behind one button. */
-export function VideoControls() {
+export function VideoControls({ movable = false }: { movable?: boolean }) {
   const video = useVideo();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -19,6 +19,8 @@ export function VideoControls() {
       <button type="button" className="item" disabled={busy} onClick={() => run(video.setMic(Boolean(me?.muted)))}>{me?.muted ? 'Unmute' : 'Mute'}</button>
       <button type="button" className="item" disabled={busy} onClick={() => run(video.setCamera(!me?.camera))}>{me?.camera ? 'Camera off' : 'Camera on'}</button>
       <button type="button" className="item" onClick={video.hangUp}>End video</button>
+      {movable && Object.keys(video.tiles).length > 0 &&
+        <button type="button" className="item" onClick={video.resetTiles}>Reset layout</button>}
     </div>
   );
 }

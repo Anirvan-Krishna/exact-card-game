@@ -4,6 +4,7 @@ import { ApiError, api } from '../api';
 import { errorText } from '../api/errors';
 import type { RoomState } from '../game/types';
 import type { Call, CallEnd, CallView, Devices } from './call';
+import { loadTiles, saveTiles, type Tile, type Tiles } from './tiles';
 import { VideoPreview } from './VideoPreview';
 
 const url = import.meta.env.VITE_LIVEKIT_URL as string | undefined;
@@ -22,6 +23,10 @@ interface Video extends CallView {
   setCamera(on: boolean): Promise<void>;
   setMic(on: boolean): Promise<void>;
   allowSound(): void;
+  /** Places and sizes this player has chosen, by side; the rest use the defaults. */
+  tiles: Tiles;
+  moveTile(side: number, tile: Tile): void;
+  resetTiles(): void;
 }
 const Context = createContext<Video | null>(null);
 /** Null when the site was built without video (no VITE_LIVEKIT_URL). */
@@ -31,6 +36,8 @@ export function VideoProvider({ state, setNotice, children }:
   { state: RoomState | null; setNotice: (text: string | null) => void; children: ReactNode }) {
   const [status, setStatus] = useState<Video['status']>('off');
   const [view, setView] = useState(EMPTY);
+  const [tiles, setTiles] = useState(loadTiles);
+  const arrange = (next: Tiles) => { setTiles(next); saveTiles(next); };
   const call = useRef<Call | null>(null);
   const attempt = useRef(0); // a newer attempt, or hanging up, cancels an older one
 
@@ -86,6 +93,7 @@ export function VideoProvider({ state, setNotice, children }:
       setCamera: (on) => change((c) => c.setCamera(on)),
       setMic: (on) => change((c) => c.setMic(on)),
       allowSound: () => void call.current?.allowSound(),
+      tiles, moveTile: (side, tile) => arrange({ ...tiles, [side]: tile }), resetTiles: () => arrange({}),
     }}>
       {children}
       {state && status === 'preview' && <VideoPreview onJoin={join} onClose={() => setStatus('off')} />}

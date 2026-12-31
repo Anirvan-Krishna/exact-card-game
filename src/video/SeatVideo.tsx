@@ -1,4 +1,4 @@
-/** The round cut-out at a player's seat. Shows nothing for players not on video. */
+/** One player's round picture. No name on it; screen readers still get one. */
 import type { Track } from 'livekit-client';
 import { useEffect, useRef } from 'react';
 import type { Player } from '../game/types';
@@ -14,6 +14,7 @@ export function TrackView({ track }: { track: Track }) {
   return <video ref={ref} autoPlay playsInline muted />; // sound plays separately
 }
 
+/** Shows nothing for players who are not on video. */
 export function SeatVideo({ player }: { player: Player }) {
   const video = useVideo();
   const person = video?.people[player.seat];

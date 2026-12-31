@@ -148,7 +148,6 @@ header button { min-height: 36px; padding: 4px 12px; border-color: rgb(255 255 2
 }
 
 /* ---------- live video ---------- */
-:root { --cut: clamp(56px, 11dvh, 84px); }
 .cutout {
   position: relative; flex: none; display: grid; place-items: center; width: var(--cut); height: var(--cut);
   border-radius: 50%; background: #14392b; box-shadow: 0 0 0 2px rgb(255 255 255 / .35), 0 3px 10px rgb(0 0 0 / .45);
@@ -158,37 +157,37 @@ header button { min-height: 36px; padding: 4px 12px; border-color: rgb(255 255 2
 .cutout[data-speaking] { box-shadow: 0 0 0 4px #fff, 0 3px 10px rgb(0 0 0 / .45); }
 .initial { font: 700 calc(var(--cut) * .42)/1 var(--serif); }
 .muted {
-  position: absolute; right: -3px; bottom: -3px; width: 24px; height: 24px; padding: 4px; border-radius: 50%;
+  position: absolute; left: 14.6%; bottom: 14.6%; translate: -50% 50%; width: 26px; height: 26px; padding: 5px; border-radius: 50%;
   background: var(--red); fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round;
 }
-.seat:has(.cutout) { align-items: center; border-radius: calc(var(--cut) / 2 + 8px); padding: 6px 16px 6px 6px; gap: 12px; }
-.seat:has(.cutout) .seat-text { display: grid; }
-.seat[data-side='3']:has(.cutout) { flex-direction: row-reverse; padding: 6px 6px 6px 16px; text-align: right; }
-.seat-text { display: flex; gap: 8px; min-width: 0; }
+/* Above the cards, below the labels, bid buttons and dialogs. */
+.video-tile { position: absolute; z-index: 85; translate: -50% -50%; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; }
+.video-tile[data-held] { cursor: grabbing; z-index: 86; }
+.video-tile:hover .cutout:not([data-speaking]) { box-shadow: 0 0 0 2px var(--brass), 0 3px 10px rgb(0 0 0 / .45); }
+.resize {
+  position: absolute; right: 14.6%; bottom: 14.6%; translate: 50% 50%; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--ivory); cursor: nwse-resize; touch-action: none; opacity: .8; box-shadow: 0 1px 4px rgb(0 0 0 / .5);
+}
+.resize::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; } /* easier to hit with a finger */
+.video-tile:hover .resize, .video-tile[data-held] .resize { opacity: 1; }
+.resize svg { display: block; padding: 4px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .seat-self { position: absolute; z-index: 91; left: 14px; bottom: calc(var(--card) * 1.4524 + 46px); display: grid; gap: 8px; justify-items: start; }
 .seat-self .seat { position: static; }
 .video-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.table-page .video-controls { max-width: 260px; }
 .table-page .video-controls button { min-height: 34px; padding: 3px 10px; font-size: .85rem; background-color: rgb(6 24 17 / .85); border-color: rgb(255 255 255 / .4); }
 .video-controls .fold { display: none; }
-.lobby { --cut: 48px; }
+.lobby { --cut: 72px; }
 .seats li { display: flex; align-items: center; justify-content: center; gap: 12px; }
-.seats:has(.cutout) li { justify-content: flex-start; min-height: 70px; }
-.felt:has(.cutout) > .panel { top: 47%; }
-.preview { --cut: 180px; display: grid; place-items: center; padding: 6px; color: var(--ivory); }
+.seats:has(.cutout) li { justify-content: flex-start; min-height: 94px; }
+.preview { --cut: 220px; display: grid; place-items: center; padding: 6px; color: var(--ivory); }
 .switches { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: center; }
 .switches label { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .switches input { width: 20px; height: 20px; accent-color: var(--green); }
-@media (max-height: 480px) { .table-page { --cut: 40px; } }
-/* Beside, not above, the spot where that player's own card lands. */
-@media (min-width: 900px), (max-height: 480px) {
-  .seat[data-side='2']:has(.cutout) { left: calc(50% + var(--card) * .64); translate: none; }
-}
-@media (max-width: 620px) {
-  .table-page { --cut: 44px; }
-  .seat:has(.cutout) { gap: 7px; padding: 4px 10px 4px 4px; }
-  .seat[data-side='3']:has(.cutout) { padding: 4px 4px 4px 10px; }
-  .seat-self { left: 6px; bottom: calc(var(--card) * 2.27 + 20px); }
+@media (max-width: 620px), (max-height: 480px) {
   .table-page .video-controls .fold { display: block; }
   .table-page .video-controls:not([data-open]) .item { display: none; }
   .table-page .video-controls[data-open] { display: grid; grid-template-columns: auto auto; }
 }
+@media (max-width: 620px) { .seat-self { left: 6px; bottom: calc(var(--card) * 2.27 + 20px); } }
+@media (max-height: 480px) { .seat-self { grid-auto-flow: column; align-items: end; } }
