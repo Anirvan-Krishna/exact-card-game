@@ -61,6 +61,11 @@ export const api = {
   chooseTrump: (suit: Suit) => call('choose_trump', { p_suit: suit }),
   playCard: (card: number) => call('play_card', { p_card: card }),
 
+  /** A short-lived pass for the video call of the caller's own room and seat. */
+  videoPass: async () => (await (await connect()).video<{ token: string }>('join')).token,
+  /** Removes players from the call who have left the game. */
+  tidyVideo: async () => { await (await connect()).video('tidy'); },
+
   subscribe(roomId: string, onChange: () => void): () => void {
     let stop = () => {};
     let cancelled = false;

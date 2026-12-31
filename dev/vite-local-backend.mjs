@@ -3,6 +3,7 @@
  * database functions from an in-memory Postgres under /__local. `vite build`
  * never includes it. Data disappears when the dev server stops.
  */
+import { handleVideo } from '../supabase/functions/_shared/video.ts';
 import { createLocalDb, createUser, rpc } from './local-db.mjs';
 
 const readBody = async (req) => {
@@ -45,6 +46,13 @@ export function localBackend() {
             listeners.add(l);
             req.on('close', () => listeners.delete(l));
             return;
+          }
+          if (url.pathname === '/video') {           // stands in for the video-token function
+            const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
+            if (!LIVEKIT_URL) return send(503, { message: 'video_unavailable' });
+            const who = await rpc(db, req.headers['x-user'], 'video_access');
+            const { action } = await readBody(req);
+            return send(200, await handleVideo({ url: LIVEKIT_URL, key: LIVEKIT_API_KEY, secret: LIVEKIT_API_SECRET }, action, who));
           }
           const fn = url.pathname.replace('/rpc/', '');
           send(200, await rpc(db, req.headers['x-user'], fn, await readBody(req)));

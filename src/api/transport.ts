@@ -7,6 +7,8 @@ export interface Transport {
   dropSession(): Promise<void>;
   /** Calls a database function; throws ApiError with the database's error code. */
   rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T>;
+  /** Asks the video service for a pass, or to remove players who have left. */
+  video<T>(action: 'join' | 'tidy'): Promise<T>;
   /** Calls back whenever something in the room changes. Returns "unsubscribe". */
   subscribe(roomId: string, onChange: () => void): () => void;
 }
