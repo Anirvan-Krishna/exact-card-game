@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --configLoader native",
     "bots": "node dev/bots.mjs",
+    "demo:video": "node dev/video-demo.mjs",
     "build": "vite build --configLoader native",
     "typecheck": "tsc",
     "test": "vitest run --configLoader native",

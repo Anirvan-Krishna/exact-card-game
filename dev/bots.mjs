@@ -9,6 +9,9 @@
  * --watch: four bots make their own room, and a browser tab opens showing it from
  * the first bot's chair. Nothing starts until you press "Shuffle and deal" there.
  *
+ * BOT_FACES=1 with --watch also puts the other three bots on video, with drawn
+ * faces (used by `npm run demo:video`).
+ *
  * They use the same calls as a browser, so they see only their own cards. They
  * pause between moves to let the animations finish (BOT_SPEED=10 is 10x faster).
  * They leave on Ctrl+C, or once every human has left.
@@ -92,11 +95,13 @@ class Bot {
 
 const bots = [];
 let stopping = false;
+let hideFaces = async () => {};
 async function stop(why) {
   if (stopping) return;
   stopping = true;
   console.log(why);
   for (const b of bots) await b.leave();
+  await hideFaces().catch(() => {});
   process.exit(0);
 }
 process.on('SIGINT', () => stop('Bots leaving.'));
@@ -114,6 +119,11 @@ try {
 }
 
 if (watch) {
+  if (process.env.BOT_FACES) {
+    const { showFaces } = await import('./faces.mjs');
+    hideFaces = await showFaces(base, bots.slice(1).map((b) => b.user));
+    console.log('Ben, Chen and Dev are on video');
+  }
   // The tab borrows the first bot's login; see src/api/localTransport.ts.
   const url = `${base}/#watch=${bots[0].user}`;
   console.log(`Room ${code}. Watch at ${url}`);
