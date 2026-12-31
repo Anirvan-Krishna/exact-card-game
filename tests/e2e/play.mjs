@@ -3,6 +3,7 @@
  *   Room A: four players (one on a phone-sized screen) play a complete game.
  *   Room B: a player leaves; the others wait; they return; then everyone leaves.
  * VIDEO=1 plays Room A with all four on live video (offline backend, local LiveKit).
+ * VIDEO=live does the same on the real Supabase and LiveKit projects; set VITE_LIVEKIT_URL too.
  * OFFLINE=1 ignores .env.local and uses the offline backend.
  * Usage: npm run test:e2e [screenshot folder]. Uses the installed Microsoft Edge
  * (set BROWSER_CHANNEL=chrome for Chrome).
@@ -20,9 +21,10 @@ const shots = process.argv[2] ?? join(tmpdir(), 'exact-card-game-shots');
 mkdirSync(shots, { recursive: true });
 const VIDEO = Boolean(process.env.VIDEO);
 const PORT = Number(process.env.PORT ?? 5199);
-const livekit = VIDEO ? await startLiveKit(7980) : null;
+const LIVE = process.env.VIDEO === 'live';
+const livekit = VIDEO && !LIVE ? await startLiveKit(7980) : null;
 if (livekit) Object.assign(process.env, DEV_SETTINGS, { LIVEKIT_URL: livekit.url, VITE_LIVEKIT_URL: livekit.url });
-if (VIDEO || process.env.OFFLINE) Object.assign(process.env, { VITE_SUPABASE_URL: '', VITE_SUPABASE_KEY: '' });
+if ((VIDEO && !LIVE) || process.env.OFFLINE) Object.assign(process.env, { VITE_SUPABASE_URL: '', VITE_SUPABASE_KEY: '' });
 const server = await createServer({ configLoader: 'native', server: { port: PORT, strictPort: true }, logLevel: 'error' });
 await server.listen();
 const URL_ = `http://localhost:${PORT}/`;
