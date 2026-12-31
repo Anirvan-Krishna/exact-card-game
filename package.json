@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "vite --configLoader native",
     "bots": "node dev/bots.mjs",
+    "demo:video": "node dev/video-demo.mjs",
     "build": "vite build --configLoader native",
     "typecheck": "tsc",
     "test": "vitest run --configLoader native",
-    "test:e2e": "node tests/e2e/play.mjs"
+    "test:e2e": "node tests/e2e/play.mjs",
+    "test:e2e:video": "node tests/e2e/video.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "livekit-client": "^2.26.3",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

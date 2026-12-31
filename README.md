@@ -148,6 +148,38 @@ create ─> lobby ─(4 players, Deal)─> bidding ─> trump ─> playing ─> 
 The last player pressing **Leave** deletes the room at once. If everyone just closes their tab,
 a job that runs every minute deletes the room after 2 minutes of silence.
 
+## Live video (optional)
+
+Players can press **Join video** to appear in a floating circle at the table. Drag a circle to move it
+and drag its corner handle to resize it (keyboard: arrows, `+` and `-`). Each player arranges their own
+screen; the arrangement is remembered in that browser, and **Reset layout** undoes it. It uses
+[LiveKit](https://livekit.com). Without `VITE_LIVEKIT_URL` the button does not exist and the game is
+unchanged; if LiveKit fails, the card game carries on.
+
+1. The browser asks the Supabase function `video-token` for a pass.
+2. The function asks the database (`video_access`) which room and seat the caller holds, then signs a
+   pass for that room and seat: camera and microphone only, valid 10 minutes. It is checked only when
+   connecting, so it never ends a call.
+3. The browser joins the LiveKit call named after the room. Video never passes through Supabase.
+
+If someone leaves the game but their browser stays in the call, the other browsers ask the function to
+compare the call with the seats, and it removes them. The game stores no video or sound. LiveKit relays
+the streams; end-to-end encryption is not turned on.
+
+**Try it on this computer:** `npm run demo:video` starts LiveKit's own server, the offline backend and
+four bots, three with drawn faces. It needs Microsoft Edge and
+[`livekit-server`](https://github.com/livekit/livekit/releases), either on your PATH or at
+`.tools/livekit/livekit-server.exe`.
+
+**Turn it on for the live site:**
+
+1. Create a LiveKit Cloud project. Copy its URL (`wss://...`), API key and API secret.
+2. In Supabase, open **Edge Functions > Secrets** and add `LIVEKIT_URL`, `LIVEKIT_API_KEY` and
+   `LIVEKIT_API_SECRET`. Never put the secret in the repository or in a `VITE_` variable.
+3. Apply the new migration (setup step 3), then run
+   `npx supabase functions deploy video-token --no-verify-jwt`. The function checks the login itself.
+4. Add `VITE_LIVEKIT_URL` to the hosting settings and redeploy. Remove it to turn video off.
+
 ## Database
 
 | Table | Holds |
@@ -195,6 +227,8 @@ src/
 dev/            the offline backend (never deployed)
 tests/db/       rule tests against a real Postgres engine
 tests/e2e/      a complete game in real browsers
+src/video/      live video: the call, preview, cut-outs and controls
+supabase/functions/  video-token: issues video passes
 public/cards/   card images
 ```
 
@@ -204,6 +238,7 @@ public/cards/   card images
 npm test            # rules, secrecy, login, leaving, deletion, simulated games
 npm run typecheck
 npm run test:e2e    # about a minute; needs Microsoft Edge, or BROWSER_CHANNEL=chrome
+npm run test:e2e:video   # live video; also needs livekit-server (see Live video)
 ```
 
 `npm test` runs the real migrations in PGlite, an embedded Postgres. The simulation plays 5
@@ -216,14 +251,21 @@ browser test against a real project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_
 abandoned test room is deleted by the clean-up job about 3 minutes later. Each run uses about 10 of
 the 30 anonymous sign-ins allowed per hour.
 
+`OFFLINE=1` makes `test:e2e` ignore `.env.local`. `VIDEO=1` plays the full game with all four on video.
+
 ## Free plan limits
 
+- LiveKit: [5,000 participant-minutes and 50 GB a month](https://docs.livekit.io/deploy/admin/quotas-and-limits/),
+  about 20 hours with four on video. It is a hard cap: new requests fail, with no extra charges.
 - [200 live connections](https://supabase.com/docs/guides/realtime/rate-limits), so at most 50 full tables at once.
 - [30 anonymous sign-ins per hour](https://supabase.com/docs/guides/auth/auth-anonymous) from one internet address.
 - Projects [pause after a week of inactivity](https://supabase.com/pricing). Resume from the dashboard.
 
 ## Troubleshooting
 
+- **"Video is unavailable right now"**: check the three LiveKit secrets, that `video-token` is deployed, and
+  this month's LiveKit allowance.
+- **No camera or microphone**: allow them in the browser's site settings. Browsers only offer them on https or localhost.
 - **"Anonymous sign-ins are turned off"**: do setup step 2.
 - **`npm run bots` cannot connect**: the bots need the offline backend. Rename `.env.local` while using them.
 - **"Almost there" page after deploying**: the two environment variables were missing at build time.

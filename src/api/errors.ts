@@ -14,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   not_your_turn: 'It isn’t your turn yet.',
   must_follow_suit: 'You must play a card of the suit that was led.',
   bid_total_13: 'That bid would make the total 13. Choose another number.',
+  video_unavailable: 'Video is unavailable right now. The card game carries on as normal.',
   anon_disabled: 'Anonymous sign-ins are turned off in this Supabase project. See the README, setup step 2.',
   login_failed: 'Couldn’t sign in. Wait a minute and try again.',
 };
