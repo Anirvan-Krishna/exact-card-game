@@ -2,6 +2,8 @@
  * End-to-end check in real browsers against the offline backend:
  *   Room A: four players (one on a phone-sized screen) play a complete game.
  *   Room B: a player leaves; the others wait; they return; then everyone leaves.
+ * VIDEO=1 plays Room A with all four on live video (offline backend, local LiveKit).
+ * OFFLINE=1 ignores .env.local and uses the offline backend.
  * Usage: npm run test:e2e [screenshot folder]. Uses the installed Microsoft Edge
  * (set BROWSER_CHANNEL=chrome for Chrome).
  */
@@ -11,13 +13,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { DEV_SETTINGS, startLiveKit } from '../../dev/livekit.mjs';
+import { FAKE_DEVICES, facesClearOfCards, joinVideo, seesFaces } from './video-helpers.mjs';
 
 const shots = process.argv[2] ?? join(tmpdir(), 'exact-card-game-shots');
 mkdirSync(shots, { recursive: true });
-const server = await createServer({ configLoader: 'native', server: { port: 5199 }, logLevel: 'error' });
+const VIDEO = Boolean(process.env.VIDEO);
+const PORT = Number(process.env.PORT ?? 5199);
+const livekit = VIDEO ? await startLiveKit(7980) : null;
+if (livekit) Object.assign(process.env, DEV_SETTINGS, { LIVEKIT_URL: livekit.url, VITE_LIVEKIT_URL: livekit.url });
+if (VIDEO || process.env.OFFLINE) Object.assign(process.env, { VITE_SUPABASE_URL: '', VITE_SUPABASE_KEY: '' });
+const server = await createServer({ configLoader: 'native', server: { port: PORT, strictPort: true }, logLevel: 'error' });
 await server.listen();
-const URL_ = 'http://localhost:5199/';
-const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge' });
+const URL_ = `http://localhost:${PORT}/`;
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', args: VIDEO ? FAKE_DEVICES : [] });
 const problems = [];
 const WIDE = { width: 1280, height: 760 };
 const PHONE = { width: 390, height: 780 };
@@ -56,6 +65,10 @@ const bid = async (page, n) => { await page.locator('.bids button').nth(n).click
 
 async function fullGame() {
   const { pages } = await openRoom(['Asha', 'Ben', 'Chen', 'Dev'], [WIDE, WIDE, PHONE, WIDE]);
+  if (VIDEO) {
+    await Promise.all(pages.map(joinVideo));
+    await Promise.all(pages.map((p) => seesFaces(p, 4)));
+  } else assert.equal(await button(pages[0], 'Join video').count(), process.env.VITE_LIVEKIT_URL ? 1 : 0);
   await shot(pages[0], '01-lobby');
   await button(pages[0], 'Shuffle and deal').click();
   await pages[0].getByText('Shuffling').waitFor();
@@ -74,6 +87,15 @@ async function fullGame() {
     // Whoever has a playable card is the one whose turn it is.
     const seat = await Promise.any(pages.map((p, i) =>
       p.locator('.in-hand[data-playable]').first().waitFor().then(() => i)));
+    if (VIDEO && n === 21) {                 // two cards lie in the middle, on opposite or neighbouring sides
+      await pages[0].waitForTimeout(900);
+      for (const p of pages) await facesClearOfCards(p);
+      for (const [w, h] of [[844, 390], [1024, 720], [1600, 900]]) {
+        await pages[0].setViewportSize({ width: w, height: h });
+        await pages[0].waitForTimeout(900); await shot(pages[0], `06-video-${w}`); await facesClearOfCards(pages[0]);
+      }
+      await pages[0].setViewportSize(WIDE); await pages[0].waitForTimeout(600);
+    }
     if (n === 21) await shot(pages[seat], '06-play');
     if (n === 22) await shot(pages[2], '07-phone');
     const card = pages[seat].locator('.in-hand[data-playable]').first();
@@ -86,9 +108,10 @@ async function fullGame() {
       await pages[seat].keyboard.press('Enter');
     }
     await pages[seat].locator('.in-hand[data-playable]').first().waitFor({ state: 'detached' });
-    if (n === 23) { await pages[0].waitForTimeout(900); await shot(pages[0], '08-round-won'); }
+    if (n === 23) { await pages[0].waitForTimeout(900); await shot(pages[0], '08-round-won'); if (VIDEO) for (const p of pages) await facesClearOfCards(p); }
   }
   for (const p of pages) await p.locator('.result').waitFor();
+  if (VIDEO) await Promise.all(pages.map((p) => seesFaces(p, 4)));   // still live after 13 rounds
   await shot(pages[0], '09-result'); await shot(pages[2], '10-result-phone');
   const made = await pages[0].locator('.result tbody td:nth-child(3)').allInnerTexts();
   assert.equal(made.map(Number).reduce((a, b) => a + b), 13, 'rounds made add up to 13');
@@ -126,8 +149,9 @@ async function leaveAndReturn() {
   await bid(pages[1], 1);                      // a refresh keeps the seat too
   await pages[2].locator('.bids').waitFor();
 
-  for (const p of pages) {
-    if (await p.locator('dialog').isVisible()) await button(p, 'Leave room').click();
+  for (const [i, p] of pages.entries()) {
+    // Once the first has left, the others are shown the "Game paused" choice.
+    if (i > 0) await button(p, 'Leave room').click();
     else await button(p, 'Leave').click();
     await p.locator('dialog .danger').click();
     await p.locator('.home').waitFor();
@@ -148,6 +172,7 @@ try {
 }
 await browser.close();
 await server.close();
+livekit?.stop();
 // Rejected moves answer with HTTP 400, which browsers log; the wrong PIN and the
 // deleted room above are expected to.
 // Signing out of a login the server already deleted answers 403.

@@ -10,7 +10,8 @@
     "build": "vite build --configLoader native",
     "typecheck": "tsc",
     "test": "vitest run --configLoader native",
-    "test:e2e": "node tests/e2e/play.mjs"
+    "test:e2e": "node tests/e2e/play.mjs",
+    "test:e2e:video": "node tests/e2e/video.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
