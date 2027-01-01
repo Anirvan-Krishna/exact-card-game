@@ -196,3 +196,4 @@ header button { min-height: 36px; padding: 4px 12px; border-color: rgb(255 255 2
 }
 @media (max-width: 620px) { .seat-self { left: 6px; bottom: calc(var(--card) * 2.27 + 20px); } }
 @media (max-height: 480px) { .seat-self { grid-auto-flow: column; align-items: end; } }
+.seats li > button { margin-left: auto; padding: 6px 12px; font-size: .9rem; }

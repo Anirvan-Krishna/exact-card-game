@@ -9,6 +9,8 @@ export interface Transport {
   rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T>;
   /** Asks the video service for a pass, or to remove players who have left. */
   video<T>(action: 'join' | 'tidy'): Promise<T>;
+  /** Asks the server to play the current bot's turn. */
+  botTurn(): Promise<void>;
   /** Calls back whenever something in the room changes. Returns "unsubscribe". */
   subscribe(roomId: string, onChange: () => void): () => void;
 }

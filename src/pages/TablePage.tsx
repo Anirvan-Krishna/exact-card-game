@@ -17,6 +17,7 @@ import { TrumpPicker } from '../components/TrumpPicker';
 import { WonPile } from '../components/WonPile';
 import { SUITS } from '../game/cards';
 import { isMissing, legalCards } from '../game/rules';
+import { useBotTurns } from '../game/useBotTurns';
 import type { RoomState } from '../game/types';
 import type { Room } from '../game/useRoom';
 import { VideoLayer } from '../video/VideoLayer';
@@ -47,6 +48,7 @@ export function TablePage({ state, room, onLeave }: { state: RoomState; room: Ro
   const act = async (work: () => Promise<unknown>) => { setBusy(true); await room.act(work); setBusy(false); };
   const settled = intro === 'ready' && !middle.holding;
   const paused = players.some(isMissing) && game.phase !== 'finished';
+  useBotTurns(state, settled && !paused, room.setNotice);
   const myTurn = settled && !paused && game.turnSeat === mySeat;
   const legal = myTurn && game.phase === 'playing' && !busy ? legalCards(game.hand, middle.cards) : null;
   const nameOf = (seat: number) => (seat === mySeat ? 'You' : players.find((p) => p.seat === seat)!.nickname);

@@ -18,7 +18,7 @@ it('finds the forbidden last bid', () => {
   expect(forbiddenBid([9, 9, null, 0])).toBeNull();
 });
 it('recognises bots by name', () => {
-  const named = (nickname: string) => isBot({ seat: 0, nickname, connected: true, hasLeft: false });
+  const named = (nickname: string) => isBot({ seat: 0, nickname, connected: true, hasLeft: false, isBot: false });
   expect(['Ben (bot)', 'Ben', 'Abbott'].map(named)).toEqual([true, false, false]);
 });
 it('adds up stats', () => {

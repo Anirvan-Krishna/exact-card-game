@@ -61,6 +61,12 @@ export const api = {
   chooseTrump: (suit: Suit) => call('choose_trump', { p_suit: suit }),
   playCard: (card: number) => call('play_card', { p_card: card }),
 
+  /** Computer players can join or go only before the first game. */
+  addBot: (seat: number) => call('add_bot', { p_seat: seat }),
+  removeBot: (seat: number) => call('remove_bot', { p_seat: seat }),
+  /** Safe to call at any time, from any player: does nothing unless it is a bot's turn. */
+  botTurn: async () => (await connect()).botTurn(),
+
   /** A short-lived pass for the video call of the caller's own room and seat. */
   videoPass: async () => (await (await connect()).video<{ token: string }>('join')).token,
   /** Removes players from the call who have left the game. */

@@ -2,7 +2,7 @@
 export type Suit = 0 | 1 | 2 | 3;      // spades, hearts, clubs, diamonds
 export type Phase = 'bidding' | 'trump' | 'playing' | 'finished';
 
-export interface Player { seat: number; nickname: string; connected: boolean; hasLeft: boolean }
+export interface Player { seat: number; nickname: string; connected: boolean; hasLeft: boolean; isBot: boolean }
 export interface Play { round: number; seat: number; card: number; winner: boolean }
 
 export interface Game {

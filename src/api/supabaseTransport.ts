@@ -24,6 +24,10 @@ export function supabaseTransport(url: string, key: string): Transport {
       if (error) throw new ApiError('video_unavailable');
       return data as T;
     },
+    async botTurn() {
+      const { error } = await supabase.functions.invoke('bot-turn', { body: {} });
+      if (error) throw new ApiError('bot_unavailable');
+    },
     subscribe(roomId, onChange) {
       // A private channel: the database only lets members of the room listen.
       const channel = supabase

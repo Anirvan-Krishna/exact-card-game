@@ -16,9 +16,10 @@ export function Lobby({ state, room, onLeave }: { state: RoomState; room: Room; 
       setCopied(true);
     } catch { room.setNotice(`Couldn’t copy. Share this code instead: ${state.code}`); }
   };
+  const act = async (work: () => Promise<unknown>) => { setBusy(true); await room.act(work); setBusy(false); };
   return (
     <main className="lobby">
-      <p className="lede">Invite three friends with this room code</p>
+      <p className="lede">Invite friends with this room code, or add bots</p>
       <div className="big-code">{state.code}</div>
       <button type="button" onClick={copy}>{copied ? 'Invite link copied' : 'Copy invite link'}</button>
       <ol className="seats">
@@ -26,7 +27,12 @@ export function Lobby({ state, room, onLeave }: { state: RoomState; room: Room; 
           const p = state.players.find((x) => x.seat === seat);
           return (
             <li key={seat} data-empty={!p || undefined}>
-              {p ? <><SeatVideo player={p} /><span><b>{p.nickname}</b>{seat === state.mySeat && ' (you)'}{isMissing(p) && ', reconnecting'}</span></> : 'Empty seat'}
+              {p ? <><SeatVideo player={p} /><span><b>{p.nickname}</b>{seat === state.mySeat && ' (you)'}{isMissing(p) && ', reconnecting'}</span>
+                {p.isBot && <button type="button" disabled={busy} aria-label={`Remove ${p.nickname}`}
+                  onClick={() => act(() => api.removeBot(seat))}>Remove</button>}</>
+                : <><span>Empty seat</span>
+                  <button type="button" disabled={busy} aria-label={`Add bot to seat ${seat + 1}`}
+                    onClick={() => act(() => api.addBot(seat))}>Add bot</button></>}
             </li>);
         })}
       </ol>
@@ -34,7 +40,7 @@ export function Lobby({ state, room, onLeave }: { state: RoomState; room: Room; 
       <div className="actions">
         <button type="button" onClick={onLeave}>Leave room</button>
         <button type="button" className="primary" disabled={!ready || busy}
-          onClick={async () => { setBusy(true); await room.act(api.startGame); setBusy(false); }}>
+          onClick={() => act(api.startGame)}>
           {ready ? 'Shuffle and deal' : `Waiting for ${4 - state.players.filter((p) => !isMissing(p)).length} more`}
         </button>
       </div>

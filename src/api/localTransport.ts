@@ -25,6 +25,7 @@ export function localTransport(): Transport {
     async dropSession() { sessionStorage.removeItem(KEY); },
     rpc: (fn, args) => post(`/rpc/${fn}`, args),
     video: (action) => post('/video', { action }),
+    async botTurn() { await post('/bot'); },
     subscribe(roomId, onChange) {
       const es = new EventSource(`/__local/events?topic=room:${roomId}&user=${user()}`);
       es.onopen = es.onmessage = onChange;
