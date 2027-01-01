@@ -16,6 +16,8 @@ const ENDED: Record<CallEnd, string | null> = {
 };
 
 interface Video extends CallView {
+  /** False when the site was built without video (no VITE_LIVEKIT_URL). */
+  available: boolean;
   status: 'off' | 'preview' | 'joining' | 'on';
   mySeat: number;
   openPreview(): void;
@@ -29,7 +31,6 @@ interface Video extends CallView {
   resetTiles(): void;
 }
 const Context = createContext<Video | null>(null);
-/** Null when the site was built without video (no VITE_LIVEKIT_URL). */
 export const useVideo = () => useContext(Context);
 
 export function VideoProvider({ state, setNotice, children }:
@@ -85,10 +86,9 @@ export function VideoProvider({ state, setNotice, children }:
     return () => clearInterval(timer);
   }, [leaver]);
 
-  if (!url) return children;
   return (
     <Context value={{
-      ...view, status, mySeat: state?.mySeat ?? -1, hangUp,
+      ...view, available: Boolean(url), status, mySeat: state?.mySeat ?? -1, hangUp,
       openPreview: () => setStatus('preview'),
       setCamera: (on) => change((c) => c.setCamera(on)),
       setMic: (on) => change((c) => c.setMic(on)),

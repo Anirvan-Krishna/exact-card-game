@@ -1,7 +1,7 @@
 /**
  * Dev only: `npm run demo:video`. A private demo of live video on this computer:
- * LiveKit's own server, the game on the offline backend, and four bots, three of
- * them with drawn faces. Your browser opens in the first bot's chair. No account
+ * LiveKit's own server, the game on the offline backend, and four bots, shown
+ * as robot heads. Your browser opens in the first bot's chair. No account
  * is needed and nothing leaves this computer. Ctrl+C stops everything.
  */
 import { spawn } from 'node:child_process';
@@ -34,7 +34,7 @@ try {
   const base = `http://localhost:${port}`;
   console.log(`Game running at ${base}`);
   bots = spawn(process.execPath, [fileURLToPath(new URL('bots.mjs', import.meta.url)), '--watch', base],
-    { stdio: 'inherit', env: { ...process.env, BOT_FACES: '1' } });
+    { stdio: 'inherit' });
   bots.on('exit', () => stop());
 } catch (e) {
   console.error(e.message);

@@ -20,6 +20,9 @@ export function forbiddenBid(bids: Game['bids']): number | null {
   return n >= 0 ? n : null;
 }
 
+/** Computer players are named "... (bot)". They never join the video call. */
+export const isBot = (p: Player) => p.nickname.endsWith('(bot)');
+
 export const isMissing = (p: Player) => !p.connected || p.hasLeft;
 
 export interface SeatStats { won: number; lost: number; bid: number; made: number }

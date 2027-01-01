@@ -162,12 +162,15 @@ unchanged; if LiveKit fails, the card game carries on.
    connecting, so it never ends a call.
 3. The browser joins the LiveKit call named after the room. Video never passes through Supabase.
 
+Bots never join the call. They appear as a robot head in the same kind of circle, whether or not video
+is set up. A bot is any player whose name ends in `(bot)`.
+
 If someone leaves the game but their browser stays in the call, the other browsers ask the function to
 compare the call with the seats, and it removes them. The game stores no video or sound. LiveKit relays
 the streams; end-to-end encryption is not turned on.
 
 **Try it on this computer:** `npm run demo:video` starts LiveKit's own server, the offline backend and
-four bots, three with drawn faces. It needs Microsoft Edge and
+four bots. It needs
 [`livekit-server`](https://github.com/livekit/livekit/releases), either on your PATH or at
 `.tools/livekit/livekit-server.exe`.
 
@@ -239,6 +242,7 @@ npm test            # rules, secrecy, login, leaving, deletion, simulated games
 npm run typecheck
 npm run test:e2e    # about a minute; needs Microsoft Edge, or BROWSER_CHANNEL=chrome
 npm run test:e2e:video   # live video; also needs livekit-server (see Live video)
+npm run test:e2e:robots  # bots show as robot heads; also needs livekit-server
 ```
 
 `npm test` runs the real migrations in PGlite, an embedded Postgres. The simulation plays 5

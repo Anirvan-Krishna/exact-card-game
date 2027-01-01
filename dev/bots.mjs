@@ -9,8 +9,7 @@
  * --watch: four bots make their own room, and a browser tab opens showing it from
  * the first bot's chair. Nothing starts until you press "Shuffle and deal" there.
  *
- * BOT_FACES=1 with --watch also puts the other three bots on video, with drawn
- * faces (used by `npm run demo:video`).
+ * Bots never join the video call; the game shows a robot head in their place.
  *
  * The bots are the strong ones from bot/ (see "Strong bot" in the README). Add --simple
  * for the easier originals. How each strong bot decided is saved in bot-logs/, which
@@ -102,13 +101,11 @@ class Bot {
 
 const bots = [];
 let stopping = false;
-let hideFaces = async () => {};
 async function stop(why) {
   if (stopping) return;
   stopping = true;
   console.log(why);
   for (const b of bots) await b.leave();
-  await hideFaces().catch(() => {});
   process.exit(0);
 }
 process.on('SIGINT', () => stop('Bots leaving.'));
@@ -126,11 +123,6 @@ try {
 }
 
 if (watch) {
-  if (process.env.BOT_FACES) {
-    const { showFaces } = await import('./faces.mjs');
-    hideFaces = await showFaces(base, bots.slice(1).map((b) => b.user));
-    console.log('Ben, Chen and Dev are on video');
-  }
   // The tab borrows the first bot's login; see src/api/localTransport.ts.
   const url = `${base}/#watch=${bots[0].user}`;
   console.log(`Room ${code}. Watch at ${url}`);

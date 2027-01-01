@@ -1,9 +1,10 @@
 /**
- * The videos floating over the table. Drag a picture to move it; drag its corner
+ * The videos, and bots' robot heads, floating over the table. Drag a picture to move it; drag its corner
  * handle to resize it. With the keyboard: arrows move, + and - resize.
  */
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { sideOf, type Table } from '../animations/layout';
+import { isBot } from '../game/rules';
 import type { Player } from '../game/types';
 import { SeatVideo } from './SeatVideo';
 import { fit, homeTile, type Tile } from './tiles';
@@ -12,7 +13,7 @@ import { useVideo } from './VideoContext';
 export function VideoLayer({ table, players, mySeat }: { table: Table; players: Player[]; mySeat: number }) {
   const video = useVideo();
   if (!video) return null;
-  return players.filter((p) => video.people[p.seat] && !p.hasLeft).map((p) => {
+  return players.filter((p) => (video.people[p.seat] || isBot(p)) && !p.hasLeft).map((p) => {
     const side = sideOf(p.seat, mySeat);
     return <FloatingVideo key={p.seat} table={table} player={p} side={side}
       tile={fit(table, video.tiles[side] ?? homeTile(table, side))} onChange={(t) => video.moveTile(side, t)} />;
@@ -64,7 +65,7 @@ function FloatingVideo({ table, player, side, tile, onChange }:
   };
   return (
     <div className="video-tile" role="group" tabIndex={0} data-side={side} data-held={held !== null || undefined}
-      aria-label={`${side === 0 ? 'Your' : `${player.nickname}’s`} video. Arrow keys move it, plus and minus resize it.`}
+      aria-label={`${side === 0 ? 'Your' : `${player.nickname}’s`} picture. Arrow keys move it, plus and minus resize it.`}
       style={{ left: now.x * table.w, top: now.y * table.h, '--cut': `${now.size}px` } as React.CSSProperties}
       onPointerDown={(e) => track(e, moveBy)} onKeyDown={onKeyDown}>
       <SeatVideo player={player} />

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { cardImage, cardName } from './cards';
-import { forbiddenBid, legalCards, seatStats } from './rules';
+import { forbiddenBid, isBot, legalCards, seatStats } from './rules';
 
 it('names cards', () => {
   expect([cardName(12), cardImage(12), cardImage(21), cardName(39)])
@@ -16,6 +16,10 @@ it('finds the forbidden last bid', () => {
   expect(forbiddenBid([3, 4, null, 2])).toBe(4);
   expect(forbiddenBid([3, null, null, 2])).toBeNull();
   expect(forbiddenBid([9, 9, null, 0])).toBeNull();
+});
+it('recognises bots by name', () => {
+  const named = (nickname: string) => isBot({ seat: 0, nickname, connected: true, hasLeft: false });
+  expect(['Ben (bot)', 'Ben', 'Abbott'].map(named)).toEqual([true, false, false]);
 });
 it('adds up stats', () => {
   const h = [{ number: 1, trump: 0 as const, bids: [3, 1, 1, 1], roundsWon: [3, 5, 5, 0] },
