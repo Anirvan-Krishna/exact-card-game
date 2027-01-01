@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,6 +24,21 @@ Object.assign(process.env, DEV_SETTINGS, {
 const server = await createServer({ configLoader: 'native', server: { port, strictPort: true }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? 'msedge', args: FAKE_DEVICES });
+/** Asks the LiveKit server itself who is connected to any call. */
+async function connected() {
+  const part = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
+  const ask = async (method, video, body) => {
+    const head = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ iss: DEV_SETTINGS.LIVEKIT_API_KEY, exp: Math.floor(Date.now() / 1000) + 60, video })}`;
+    const token = `${head}.${createHmac('sha256', DEV_SETTINGS.LIVEKIT_API_SECRET).update(head).digest('base64url')}`;
+    const r = await fetch(`${livekit.url.replace('ws', 'http')}/twirp/livekit.RoomService/${method}`, {
+      method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` } });
+    assert.ok(r.ok);
+    return r.json();
+  };
+  const { rooms = [] } = await ask('ListRooms', { roomList: true }, {});
+  const lists = await Promise.all(rooms.map((x) => ask('ListParticipants', { room: x.name, roomAdmin: true }, { room: x.name })));
+  return lists.flatMap((l) => l.participants ?? []).map((p) => p.identity);
+}
 let bots, failed = false;
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
@@ -52,6 +68,10 @@ try {
     console.log(`ok ${name}: three robot heads, ${withVideo ? 'one real picture' : 'no video'}, nothing covered`);
   };
   await check('laptop');
+  if (withVideo) {
+    assert.deepEqual(await connected(), ['seat-0']); // bots use no LiveKit minutes
+    console.log('ok the LiveKit server sees one person and no bots');
+  }
   const tile = page.locator(".video-tile[data-side='1']");
   const before = await tile.boundingBox();
   await page.mouse.move(before.x + 40, before.y + 40);
