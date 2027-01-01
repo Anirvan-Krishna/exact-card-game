@@ -3,6 +3,7 @@
  * database functions from an in-memory Postgres under /__local. `vite build`
  * never includes it. Data disappears when the dev server stops.
  */
+import { playBotTurn } from '../supabase/functions/_shared/bot.ts';
 import { handleVideo } from '../supabase/functions/_shared/video.ts';
 import { createLocalDb, createUser, rpc } from './local-db.mjs';
 
@@ -53,6 +54,14 @@ export function localBackend() {
             const who = await rpc(db, req.headers['x-user'], 'video_access');
             const { action } = await readBody(req);
             return send(200, await handleVideo({ url: LIVEKIT_URL, key: LIVEKIT_API_KEY, secret: LIVEKIT_API_SECRET }, action, who));
+          }
+          if (url.pathname === '/bot') {             // stands in for the bot-turn function
+            const { roomId } = await rpc(db, req.headers['x-user'], 'video_access');
+            const one = async (sql, args) => (await db.query(sql, args)).rows[0].r;
+            return send(200, await playBotTurn({
+              view: () => one('select public.bot_view($1) r', [roomId]),
+              move: (version, move) => one('select public.bot_move($1, $2, $3) r', [roomId, version, move]),
+            }));
           }
           const fn = url.pathname.replace('/rpc/', '');
           send(200, await rpc(db, req.headers['x-user'], fn, await readBody(req)));
