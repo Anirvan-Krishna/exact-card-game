@@ -11,7 +11,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const MIGRATIONS = new URL('../supabase/migrations/', import.meta.url);
 
 const SUPABASE_STAND_IN = `
-  create role anon; create role authenticated;
+  create role anon; create role authenticated; create role service_role;
   create schema auth; create schema realtime;
   grant usage on schema auth, realtime to anon, authenticated;
   create table auth.users (id uuid primary key, is_anonymous boolean not null default true,
