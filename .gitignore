@@ -5,3 +5,4 @@ dist/
 .env.local
 test-results/
 supabase/.temp/
+bot-logs/
