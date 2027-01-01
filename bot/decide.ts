@@ -16,13 +16,13 @@ export interface Settings {
   fade: boolean;        // does spite fade as its own chances rise?
   alpha: number;        // how fast memory fades; 0 = perfect memory
   sigma: number;        // how loosely bids describe hands
-  caution: number;      // subtracted from a hand's value before choosing bids to try
+  lean: number;         // habit: added to a bid's score per round above its estimate
   worlds: number;       // imagined deals per move
   searchRounds: number; // the last rounds that are searched completely
   timeLimitMs: number;
 }
 export const DEFAULTS: Settings = {
-  spite: 0.15, fade: true, alpha: 0.2, sigma: 1.3, caution: 0, worlds: 200, searchRounds: 3, timeLimitMs: 200,
+  spite: 0.15, fade: true, alpha: 0.2, sigma: 1.3, lean: 0, worlds: 200, searchRounds: 3, timeLimitMs: 200,
 };
 
 export interface Option { move: number; win: number; others: number[]; score: number; worlds: number }
@@ -33,7 +33,7 @@ const bits = (m: number) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3
 /** Tries all options on shared worlds. `play` returns the winners as bits. */
 function compare(
   moves: number[], seat: number, s: Settings, fade: boolean, next: () => World,
-  play: (move: number, w: World) => number,
+  play: (move: number, w: World) => number, habit: (move: number) => number = () => 0,
 ): Choice {
   const n = moves.length;
   const live = moves.map((_, i) => i);
@@ -45,7 +45,7 @@ function compare(
   const chance = (i: number, j: number) => (total[i] ? wins[i][j] / total[i] : 0);
   const spiteNow = () => fade ? s.spite * (1 - Math.max(...live.map((i) => chance(i, seat)))) : s.spite;
   const score = (i: number, spite: number) => {
-    let q = chance(i, seat);
+    let q = chance(i, seat) + habit(moves[i]);
     for (let j = 0; j < 4; j++) if (j !== seat) q -= spite * chance(i, j);
     return q;
   };
@@ -79,7 +79,7 @@ function compare(
   }));
   // At a certain win spite has faded to zero, so equal scores are settled by hurting the
   // others most. (A bot built without any spite does not do this.)
-  const hurt = (i: number) => (s.spite > 0 ? score(i, 1) - chance(i, seat) : 0);
+  const hurt = (i: number) => (s.spite > 0 ? score(i, 1) - score(i, 0) : 0);
   const best = live.reduce((a, b) => {
     const d = score(b, spite) - score(a, spite);
     return d > 1e-9 || (d > -1e-9 && hurt(b) > hurt(a) + 1e-9) ? b : a;
@@ -120,7 +120,7 @@ export function chooseBid(t: Table, s: Settings, random: () => number): Choice {
   const mine = new Int32Array(4);
   for (const c of t.hand) mine[(c / 13) | 0] |= 1 << (c % 13);
   const made = t.bids.filter((b) => b !== null), sum = made.reduce((a, b) => a + b, 0);
-  const centre = Math.round(Math.max(0, handValue(mine) - s.caution));
+  const centre = Math.round(Math.max(0, handValue(mine)));
   const moves: number[] = [];
   for (let b = Math.max(0, centre - 2); b <= Math.min(13, centre + 2); b++)
     if (made.length < 3 || sum + b !== 13) moves.push(b);
@@ -137,7 +137,7 @@ export function chooseBid(t: Table, s: Settings, random: () => number): Choice {
     g.trump = quickTrump(w.hands, chooser * 4);
     g.turn = t.firstBidder;
     return finish(g);
-  });
+  }, (bid) => s.lean * (bid - centre));
 }
 
 export function chooseTrump(t: Table, s: Settings, random: () => number): Choice {

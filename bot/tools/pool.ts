@@ -5,18 +5,22 @@
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { playGame, type Player } from '../arena.ts';
+import { rng } from '../engine.ts';
 import type { Settings } from '../decide.ts';
 import { simpleMove } from '../simple.ts';
 import { StrongBot } from '../strong.ts';
 
 export type Kind = 'simple' | Partial<Settings>;
 /** `table`: four identical bots, so one game per deal says it all. */
-export interface Lineup { name: string; me: Kind; others: Kind; table?: boolean }
+export interface Lineup { name: string; me: Kind; others: Kind; table?: boolean; draw?: Draw }
+/** Opponents are drawn at random from these versions; `everyone` draws the bot itself too. */
+export interface Draw { versions: Partial<Settings>[]; weights: number[]; everyone?: boolean }
 export interface Row {
   win: number; others: number;        // did the bot win; how many opponents won
   locked: number;                     // round when winning became impossible, 0 = never
   low: number;                        // 1 if its chance fell below 20% while a win was possible
   turned: number; bid: number; slowest: number;
+  seats: number[]; winners: number[]; // for drawn line-ups: each seat's version, and who won
 }
 
 const player = (k: Kind, seat: number): Player => {
@@ -28,8 +32,19 @@ const player = (k: Kind, seat: number): Player => {
 /** Game i uses deal i / 4 with the bot in seat i % 4, or deal i for a table of four. */
 function one(l: Lineup, i: number): Row {
   const seat = i % 4, deal = l.table ? i : Math.floor(i / 4);
-  const row: Row = { win: 0, others: 0, locked: 0, low: 0, turned: 0, bid: 0, slowest: 0 };
-  const r = playGame(deal + 1, [0, 1, 2, 3].map((s) => player(s === seat ? l.me : l.others, s)), deal % 4, (d) => {
+  const row: Row = { win: 0, others: 0, locked: 0, low: 0, turned: 0, bid: 0, slowest: 0, seats: [], winners: [] };
+  const kinds: Kind[] = [0, 1, 2, 3].map((s) => (s === seat ? l.me : l.others));
+  if (l.draw) {
+    const random = rng(deal * 4 + seat + 77_000_000); // the same draw for every line-up
+    const { versions, weights, everyone } = l.draw;
+    for (let s = 0; s < 4; s++) {
+      let u = random() * weights.reduce((a, b) => a + b, 0), v = 0;
+      while (v < versions.length - 1 && (u -= weights[v]) >= 0) v++;
+      row.seats.push(v);
+      if (everyone || s !== seat) kinds[s] = versions[v];
+    }
+  }
+  const r = playGame(deal + 1, kinds.map(player), deal % 4, (d) => {
     if (d.seat !== seat) return;
     row.slowest = Math.max(row.slowest, d.ms);
     if (d.phase !== 'card') return;
@@ -37,6 +52,7 @@ function one(l: Lineup, i: number): Row {
     else if (d.best < 0.2) row.low = 1;
     if (d.turned) row.turned = 1;
   });
+  row.winners = r.winners.map(Number);
   row.win = +r.winners[seat];
   row.others = r.winners.filter((w, s) => w && s !== seat).length;
   row.bid = r.bids[seat];

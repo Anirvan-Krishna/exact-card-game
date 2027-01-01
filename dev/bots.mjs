@@ -23,7 +23,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { simpleMove } from '../bot/simple.ts';
-import { StrongBot } from '../bot/strong.ts';
+import { MixedBot } from '../bot/mix.ts';
 
 const simple = process.argv.includes('--simple');
 const [target, base = 'http://localhost:5173'] = process.argv.slice(2).filter((a) => a !== '--simple');
@@ -57,7 +57,7 @@ function save(record) {
 class Bot {
   constructor(name) {
     this.name = name;
-    this.brain = simple ? null : new StrongBot(Math.floor(Math.random() * 2 ** 31));
+    this.brain = simple ? null : new MixedBot(Math.floor(Math.random() * 2 ** 31));
   }
   async post(path, body = {}) {
     const res = await fetch(`${base}/__local${path}`, {

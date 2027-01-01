@@ -4,6 +4,7 @@ import { Imagination, isComplete } from './beliefs.ts';
 import { chooseCard, DEFAULTS, search, type Table } from './decide.ts';
 import { Sim, count, rng, shuffle } from './engine.ts';
 import { Memory, recallChance, type Seen } from './memory.ts';
+import { MixedBot, VERSIONS, draw } from './mix.ts';
 import { StrongBot, type View } from './strong.ts';
 
 const card = (s: string) => 'SHCD'.indexOf(s.at(-1)!) * 13 + '23456789TJQKA'.indexOf(s[0]);
@@ -85,6 +86,30 @@ describe('imagined deals', () => {
     }
     expect(exact).toBeGreaterThan(500);
   });
+  it('always exist, even late in the game with a poor memory', () => {
+    for (let seed = 1; seed <= 6000; seed++) {
+      const rounds = 5 + (seed % 8), p = position(seed, rounds), t = table(p, [0.2, 0.6, 2][seed % 3], seed, rounds + 1);
+      const deals = new Imagination(t, rng(seed));
+      for (let k = 0; k < 3; k++) expect(isComplete(deals.next())).toBe(true);
+    }
+  });
+  it('are found even when random filling would almost never fit', () => {
+    // Seat 2 can hold only clubs and seat 3 only diamonds. Each needs 4, and just 4 of each are
+    // left, so all 8 forgotten cards must be spades or hearts: a 0.4% chance at random.
+    const gone = new Int32Array(4), cards = (s: string) => s.split(' ').map(card);
+    const unplaced = cards('2S 3S 4S 5S 6S 7S 2H 3H 4H 5H 6H 7H 2C 3C 4C 5C 2D 3D 4D 5D'), hand = cards('AS KS QS JS');
+    for (let c = 0; c < 52; c++) if (!unplaced.includes(c) && !hand.includes(c)) gone[(c / 13) | 0] |= 1 << (c % 13);
+    const may = [[], [0, 1, 2, 3], [2], [3]] as number[][];
+    const empty = Array.from({ length: 16 }, (_, i) => i >= 4 && !may[i >> 2].includes(i % 4));
+    const t: Table = { seat: 0, hand, handCounts: [4, 4, 4, 4], bids: [1, 1, 1, 1], sigma: 1.3, firstBidder: 0, trump: 0,
+      recall: { cards: [], gone, forgotten: 8, empty, suits: Array(4).fill({ kind: 'none' }) } };
+    for (let seed = 1; seed <= 100; seed++) {
+      const w = new Imagination(t, rng(seed)).next();
+      expect(isComplete(w)).toBe(true);
+      expect([count(w.hands[2 * 4 + 2]), count(w.hands[3 * 4 + 3])]).toEqual([4, 4]);
+      expect(count(w.hands[4]) + count(w.hands[5])).toBe(4);
+    }
+  });
   it('match the odds in the design: 0.67 with the suit count', () => {
     // 11 hearts played, 6 remembered; the bot holds the queen and cannot place king or ace.
     const hearts = '23456789T'.split('').map((r) => card(`${r}H`)), jack = card('JH');
@@ -105,6 +130,19 @@ describe('imagined deals', () => {
       if (!((w.hands[5] | w.hands[9] | w.hands[13]) & (3 << 11))) safe++;
     }
     expect(safe / N).toBeCloseTo(4 / 6, 1.7);
+  });
+});
+
+describe('the mix of versions', () => {
+  it('draws versions by weight', () => {
+    const v = [0.5, 0, 0.5].map((weight, i) => ({ name: String(i), settings: {}, weight }));
+    expect([0, 0.49, 0.51, 0.999].map((u) => draw(u, v).name)).toEqual(['0', '0', '2', '2']);
+    expect(VERSIONS.reduce((a, x) => a + x.weight, 0)).toBeCloseTo(1, 6);
+  });
+  it('plays complete legal games and keeps one version for a whole game', () => {
+    const bots = [1, 2, 3, 4].map((seed) => new MixedBot(seed)), used = [0, 1, 2, 3].map(() => new Set<string>());
+    playGame(5, bots.map((b) => (v: View, s: number) => { const d = b.decide(v, s); used[s].add(d.version); return d.move; }));
+    expect(used.map((u) => u.size)).toEqual([1, 1, 1, 1]);
   });
 });
 
