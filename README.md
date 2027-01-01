@@ -183,6 +183,72 @@ four bots. It needs
    `npx supabase functions deploy video-token --no-verify-jwt`. The function checks the login itself.
 4. Add `VITE_LIVEKIT_URL` to the hosting settings and redeploy. Remove it to turn video off.
 
+## Strong bot
+
+`bot/` holds a computer player that tries to make its exact bid and, when it cannot, to make the
+others miss theirs. It needs no training data. Every move comes with the numbers behind it.
+
+### Play against it
+
+With the local server running (`npm run dev`, no Supabase settings), in a second window:
+
+```
+npm run bots -- --watch       # four strong bots; you watch and press "Shuffle and deal"
+npm run bots -- ROOMCODE      # three strong bots join your room
+npm run bots -- --simple ROOMCODE     # the easier, original bots
+npm run bot:explain           # how the strong bots decided in the last game
+```
+
+Decisions are saved in `bot-logs/`, which Git ignores. The bots do not run on the live site.
+
+### How it decides
+
+1. **See:** its own hand, the bids, trump, rounds won and the cards in the middle. It is given only
+   what `get_state` returns to its seat.
+2. **Remember:** a card from round r is still remembered at round n with probability
+   `ρ = exp(−α · max(0, n − 3) · (n − r) / 12)`, with α = 0.2, halved for queens, kings, aces and
+   trumps. Memory is perfect through round 3. A forgotten card stays forgotten.
+3. **Count suits:** once 10 cards of a suit have gone it knows exactly how many are left,
+   `13 − own − played`, even if it forgot which ones went. From 7 to 9 it knows to within 1.
+4. **Imagine:** up to 200 deals that fit all of this. A deal where hands do not match the bids counts
+   less, by `exp(−(bid − hand value)² / (2σ²))` per opponent, with σ = 1.3.
+5. **Play out:** it tries every legal card in every deal and finishes the game with a fast rule-based
+   player. The last three rounds are searched completely instead.
+6. **Choose:** the card with the highest `Q = p − λ_now · S`, where p is its own chance to win and S
+   is the opponents' chances added together.
+
+**Spite and comebacks.** `λ_now = λ · (1 − p*)`, where p* is its best chance over all legal cards. With
+no chance it purely spoils; at a certain win it only plays to win. It recalculates before every card, so
+if the game turns while it is spoiling, it goes for the win on that same move. λ must stay below 1/3, so
+that a win always scores more than spoiling everyone.
+
+"Nash optimal" is a direction, not a claim: there are about 5.4 × 10²⁸ deals, so an exact equilibrium
+cannot be computed. Nor does equilibrium mean that all four lose. At least one always does, because the
+bids never total 13.
+
+### Measured results
+
+2,000 games per line-up, on the same deals, at 80 imagined deals per move (200 in real play).
+Repeat them with `npm run bot:verify`, `bot:spite` (about 12 minutes).
+
+| Question | Result |
+|---|---|
+| Strength | wins 79% against three simple bots; a simple bot in the same seat wins 39% |
+| Spoiling | once it cannot win, each strong opponent wins 7.8 points less often than with no spite |
+| Best spite λ | 0.15: the lowest opponent win rate without measurably fewer own wins. Values from 0.05 to 0.25 are close |
+| Four strong bots | all four lose in 14.9% of games |
+| Fading or fixed spite | no measurable difference in wins. Both recalculate before every card, so both take comebacks |
+| Forgetting | no measurable cost compared with perfect memory |
+| Speed | 95% of moves under 8 ms on a laptop |
+
+The strength, spoiling, fading and forgetting rows were measured at λ = 0.25, before λ was tuned.
+
+![Win rates at seven spite values](docs/bot/spite.png)
+
+**Not tuned yet:** `bot/mix.ts` lists eight versions of the bot, from which one can be drawn for each
+game to move closer to equilibrium. The full `npm run bot:mix` measurement has not been completed, so
+the bot always plays its standard version and no equilibrium gap has been measured.
+
 ## Database
 
 | Table | Holds |
@@ -227,7 +293,12 @@ src/
   animations/   positions, durations and animation stages
   components/   cards, hands, deck, panels and dialogs
   pages/        Home, Lobby, TablePage
-dev/            the offline backend (never deployed)
+dev/            the offline backend and local bots (never deployed)
+bot/            the strong bot (never deployed)
+  engine, memory, beliefs     fast rules, fading memory, imagined deals
+  quick, decide, strong, mix  fast player, choices, the bot, its versions
+  explain, arena, tools/      decision records, test games, measurements
+docs/bot/       measurements and plots
 tests/db/       rule tests against a real Postgres engine
 tests/e2e/      a complete game in real browsers
 src/video/      live video: the call, preview, cut-outs and controls
@@ -245,7 +316,8 @@ npm run test:e2e:video   # live video; also needs livekit-server (see Live video
 npm run test:e2e:robots  # bots show as robot heads; also needs livekit-server
 ```
 
-`npm test` runs the real migrations in PGlite, an embedded Postgres. The simulation plays 5
+`npm test` also checks the bot: its formulas, its memory, that it uses only what its seat can see, and that
+its fast simulator agrees with the database over 2,080 random moves. It runs the real migrations in PGlite, an embedded Postgres. The simulation plays 5
 random games and compares every round's winner with a separate implementation of the rule.
 `test:e2e` plays a full game with four browsers (one a touch-screen phone) while a second room
 goes through leaving, waiting, returning and deletion.
