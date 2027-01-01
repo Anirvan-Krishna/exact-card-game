@@ -139,11 +139,11 @@ describe('decisions', () => {
         return chooseCard({ ...t, bids }, won, 7, [], p.hand, { ...DEFAULTS, timeLimitMs: Infinity, worlds: 60 }, rng(seed));
       };
       const d = choose(2);
-      expect(d.spite).toBeCloseTo(0.25 * (1 - d.best), 10);
+      expect(d.spite).toBeCloseTo(DEFAULTS.spite * (1 - d.best), 10);
       for (const o of d.options) expect(o.score).toBeCloseTo(o.win - d.spite * (o.others[1] + o.others[2] + o.others[3]), 10);
       for (const need of [-1, 8]) {
         const l = choose(need); // 7 rounds left: both impossible
-        expect([l.best, l.spite]).toEqual([0, 0.25]);
+        expect([l.best, l.spite]).toEqual([0, DEFAULTS.spite]);
       }
     }
   });

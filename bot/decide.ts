@@ -22,7 +22,7 @@ export interface Settings {
   timeLimitMs: number;
 }
 export const DEFAULTS: Settings = {
-  spite: 0.25, fade: true, alpha: 0.2, sigma: 1.3, caution: 0, worlds: 200, searchRounds: 3, timeLimitMs: 200,
+  spite: 0.15, fade: true, alpha: 0.2, sigma: 1.3, caution: 0, worlds: 200, searchRounds: 3, timeLimitMs: 200,
 };
 
 export interface Option { move: number; win: number; others: number[]; score: number; worlds: number }
