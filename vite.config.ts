@@ -11,7 +11,7 @@ export default defineConfig({
   cacheDir: join(tmpdir(), 'exact-card-game-vite'),
   test: {
     fsModuleCache: false,
-    include: ['tests/db/**/*.test.ts', 'src/**/*.test.ts'],
+    include: ['tests/db/**/*.test.ts', 'src/**/*.test.ts', 'bot/**/*.test.ts'],
     testTimeout: 20_000,
     hookTimeout: 30_000,
   },
