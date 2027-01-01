@@ -201,6 +201,17 @@ npm run bot:explain           # how the strong bots decided in the last game
 
 Decisions are saved in `bot-logs/`, which Git ignores. The bots do not run on the live site.
 
+**On the website:** in the waiting room, press **Add bot** on any empty seat. Bots can be added or removed
+only before the first game. A room with only bots left counts as empty and is deleted.
+
+The website's bot runs in the `bot-turn` Supabase function. When a bot is due to move, a player's browser
+asks the function to play. The function reads that bot's own cards with the service key, decides, and sends
+the move through the same database rules as everyone else's. No reply ever contains the bot's cards, and if
+several browsers ask at once only the first counts. Decisions are saved only by `npm run bots`, not online.
+
+Deploy it with `npx supabase db push`, then `npx supabase functions deploy bot-turn --no-verify-jwt`. It
+needs no secrets of its own.
+
 ### How it decides
 
 1. **See:** its own hand, the bids, trump, rounds won and the cards in the middle. It is given only
@@ -294,7 +305,7 @@ src/
   components/   cards, hands, deck, panels and dialogs
   pages/        Home, Lobby, TablePage
 dev/            the offline backend and local bots (never deployed)
-bot/            the strong bot (never deployed)
+bot/            the strong bot (runs in the bot-turn function, never in the browser)
   engine, memory, beliefs     fast rules, fading memory, imagined deals
   quick, decide, strong, mix  fast player, choices, the bot, its versions
   explain, arena, tools/      decision records, test games, measurements
@@ -314,6 +325,7 @@ npm run typecheck
 npm run test:e2e    # about a minute; needs Microsoft Edge, or BROWSER_CHANNEL=chrome
 npm run test:e2e:video   # live video; also needs livekit-server (see Live video)
 npm run test:e2e:robots  # bots show as robot heads; also needs livekit-server
+npm run test:e2e:bots    # fills seats with Add bot and plays a full game (PEOPLE=2 for two people)
 ```
 
 `npm test` also checks the bot: its formulas, its memory, that it uses only what its seat can see, and that
