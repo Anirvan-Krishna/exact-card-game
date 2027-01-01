@@ -12,13 +12,22 @@
  * BOT_FACES=1 with --watch also puts the other three bots on video, with drawn
  * faces (used by `npm run demo:video`).
  *
+ * The bots are the strong ones from bot/ (see "Strong bot" in the README). Add --simple
+ * for the easier originals. How each strong bot decided is saved in bot-logs/, which
+ * Git ignores; read it with `npm run bot:explain`.
+ *
  * They use the same calls as a browser, so they see only their own cards. They
  * pause between moves to let the animations finish (BOT_SPEED=10 is 10x faster).
  * They leave on Ctrl+C, or once every human has left.
  */
 import { spawn } from 'node:child_process';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { simpleMove } from '../bot/simple.ts';
+import { StrongBot } from '../bot/strong.ts';
 
-const [target, base = 'http://localhost:5173'] = process.argv.slice(2);
+const simple = process.argv.includes('--simple');
+const [target, base = 'http://localhost:5173'] = process.argv.slice(2).filter((a) => a !== '--simple');
 const watch = target === '--watch';
 let code = watch ? null : target;
 if (!watch && !/^[A-Za-z0-9]{6}$/.test(code ?? '')) {
@@ -29,11 +38,28 @@ const NAMES = [...(watch ? ['Asha (bot)'] : []), 'Ben (bot)', 'Chen (bot)', 'Dev
 const PIN = '0000';
 const speed = Number(process.env.BOT_SPEED ?? 1);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms / speed));
-const suit = (c) => Math.floor(c / 13);
-const rank = (c) => c % 13;
+
+/** Saves how a bot decided. Games carry on if the file cannot be written. */
+let logFile = null;
+function save(record) {
+  try {
+    if (!logFile) {
+      const folder = fileURLToPath(new URL('../bot-logs/', import.meta.url));
+      mkdirSync(folder, { recursive: true });
+      logFile = `${folder}${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}-${code}.jsonl`;
+    }
+    appendFileSync(logFile, `${JSON.stringify(record)}\n`);
+  } catch (e) {
+    if (logFile !== false) console.log('Could not save decisions:', e.message);
+    logFile = false;
+  }
+}
 
 class Bot {
-  constructor(name) { this.name = name; }
+  constructor(name) {
+    this.name = name;
+    this.brain = simple ? null : new StrongBot(Math.floor(Math.random() * 2 ** 31));
+  }
   async post(path, body = {}) {
     const res = await fetch(`${base}/__local${path}`, {
       method: 'POST', body: JSON.stringify(body), headers: { 'x-user': this.user ?? '' },
@@ -59,37 +85,18 @@ class Bot {
     await this.rpc('leave_room').catch(() => {});
   }
 
-  /** Counts likely winners, then avoids the one total the rules forbid. */
-  bid(g) {
-    let n = g.hand.filter((c) => rank(c) >= 11).length; // aces and kings
-    for (const s of [0, 1, 2, 3]) n += Math.max(0, g.hand.filter((c) => suit(c) === s).length - 4);
-    const made = g.bids.filter((b) => b !== null);
-    const sum = made.reduce((a, b) => a + b, 0);
-    if (made.length === 3 && sum + n === 13) n += n > 0 ? -1 : 1;
-    return n;
-  }
-  longestSuit(hand) {
-    const size = (s) => hand.filter((c) => suit(c) === s).length;
-    return [0, 1, 2, 3].reduce((a, b) => (size(b) > size(a) ? b : a));
-  }
-  /** Tries to win while short of its bid, and to lose once it is made. */
-  card(g, seat) {
-    const middle = g.plays.filter((p) => p.round === g.roundNo);
-    const led = middle[0] && suit(middle[0].card);
-    const score = (c) => (suit(c) === g.trump ? 100 : middle.length && suit(c) !== led ? 0 : 50) + rank(c);
-    const same = g.hand.filter((c) => suit(c) === led);
-    const legal = [...(same.length ? same : g.hand)].sort((a, b) => score(a) - score(b));
-    const best = Math.max(-1, ...middle.map((p) => score(p.card)));
-    const winners = legal.filter((c) => score(c) > best);
-    const losers = legal.filter((c) => score(c) < best);
-    if (g.roundsWon[seat] < g.bids[seat]) return winners.length ? winners.at(-1) : legal[0];
-    return losers.length ? losers.at(-1) : legal[0];
-  }
   async move(state) {
     const g = state.game;
-    if (g.phase === 'bidding') return this.rpc('place_bid', { p_bid: this.bid(g) });
-    if (g.phase === 'trump') return this.rpc('choose_trump', { p_suit: this.longestSuit(g.hand) });
-    return this.rpc('play_card', { p_card: this.card(g, state.mySeat) });
+    let move;
+    if (simple) move = simpleMove(g, state.mySeat);
+    else {
+      const decision = this.brain.decide(g, state.mySeat);
+      save({ ...decision, names: state.players.map((p) => p.nickname) });
+      move = decision.move;
+    }
+    if (g.phase === 'bidding') return this.rpc('place_bid', { p_bid: move });
+    if (g.phase === 'trump') return this.rpc('choose_trump', { p_suit: move });
+    return this.rpc('play_card', { p_card: move });
   }
 }
 

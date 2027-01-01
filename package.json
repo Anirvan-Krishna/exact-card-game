@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite --configLoader native",
     "bots": "node dev/bots.mjs",
+    "bot:explain": "node bot/tools/explain.ts",
+    "bot:verify": "node bot/tools/verify.ts",
+    "bot:spite": "node bot/tools/spite.ts",
     "demo:video": "node dev/video-demo.mjs",
     "build": "vite build --configLoader native",
     "typecheck": "tsc",

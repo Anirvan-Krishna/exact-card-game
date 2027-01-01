@@ -24,6 +24,7 @@ export function reason(d: Decision): string {
     return d.turned ? `The game has turned: its best chance is now ${pct(d.best)}. ${name} goes for the win.`
       : `${name} gives the best chance to win, ${pct(mine.win)}.`;
   }
+  if (safest.win - mine.win < 0.005) return `${name} is as good as any for its own chance, ${pct(mine.win)}, and hurts the others more.`;
   return `${name} gives up ${pct(safest.win - mine.win)} of its own chance compared with ${moveText(d, safest.move)}, `
     + `to lower the others' combined chances by ${pct(others(safest) - others(mine))}.`;
 }
